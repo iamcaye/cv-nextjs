@@ -63,6 +63,22 @@ export const projects: Project[] = [
     },
   },
   {
+    name: 'puntoenv',
+    description:
+      'A CLI-first workspace for managing application secrets and environments, injecting them at run time instead of writing .env files.',
+    image: '/puntoenv-hero.png',
+    tags: ['Rust', 'Go', 'TypeScript', 'TanStack Start', 'PostgreSQL', 'AWS KMS'],
+    highlights: [
+      'Rust CLI with device-flow login and run-time secret injection',
+      'Workspaces, projects and environment-scoped secrets',
+      'Server-side envelope encryption with audited reveals',
+      'Self-hostable with Docker',
+    ],
+    links: {
+      demo: 'https://puntoenv.com?utm_source=cv&utm_medium=portfolio&utm_campaign=projects',
+    },
+  },
+  {
     name: 'Nottes',
     description: 'A local-first note-taking application with CLI and TUI interfaces.',
     tags: ['Rust', 'SQLite', 'Ratatui', 'Clap'],
