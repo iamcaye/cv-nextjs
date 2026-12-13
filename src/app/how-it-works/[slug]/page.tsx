@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { formatDate } from '@/components/how-it-works/format'
 import { mdxComponents } from '@/components/how-it-works/mdx-components'
+import ReadAloud from '@/components/how-it-works/ReadAloud'
 import {
   getChapter,
   getNeighbors,
@@ -124,10 +125,13 @@ export default async function ChapterPage({ params }: Props) {
             <dd>{readingMinutes(chapter.body)} min read</dd>
           </div>
         </dl>
+        <div className="mt-6 font-mono text-xs text-[#555] dark:text-[#a3a3a3]">
+          <ReadAloud target="#chapter-body" intro={[chapter.title, chapter.description]} />
+        </div>
       </header>
 
       <div className="border-t border-[#111] dark:border-[#fafafa] pt-12 md:pt-16">
-        <div className="hiw-prose mx-auto">{content}</div>
+        <div id="chapter-body" className="hiw-prose mx-auto">{content}</div>
 
         <ul aria-label="Tags" className="hiw-measure mx-auto mt-14 flex flex-wrap gap-1.5">
           {chapter.tags.map((tag) => (

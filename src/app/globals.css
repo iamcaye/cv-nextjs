@@ -27,6 +27,14 @@
     hanging-punctuation: first;
   }
 
+  /* Block currently being read aloud (ReadAloud) */
+  .hiw-prose .hiw-tts-active {
+    background: rgb(249 115 22 / 0.08);
+    box-shadow: -0.6em 0 0 rgb(249 115 22 / 0.08), 0.6em 0 0 rgb(249 115 22 / 0.08);
+    border-radius: 2px;
+    transition: background-color 0.2s;
+  }
+
   .hiw-prose > * + * {
     margin-top: 1.4em;
   }
