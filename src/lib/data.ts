@@ -74,8 +74,7 @@ export const projects: Project[] = [
             'Property-based and end-to-end test suites',
         ],
         links: {
-            demo: 'https://run.caye.tv',
-            github: 'https://github.com/iamcaye/run',
+            demo: 'https://run.caye.tv?utm_source=cv&utm_medium=portfolio&utm_campaign=projects',
         },
     },
 ]
