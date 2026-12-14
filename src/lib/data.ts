@@ -29,6 +29,22 @@ export interface SkillGroup {
 
 export const projects: Project[] = [
     {
+        name: 'puntoenv',
+        description:
+            'A CLI-first workspace for managing application secrets and environments, injecting them at run time instead of writing .env files.',
+        image: '/puntoenv-hero.png',
+        tags: ['Rust', 'Go', 'TypeScript', 'TanStack Start', 'PostgreSQL', 'AWS KMS'],
+        highlights: [
+            'Rust CLI with device-flow login and run-time secret injection',
+            'Workspaces, projects and environment-scoped secrets',
+            'Server-side envelope encryption with audited reveals',
+            'Self-hostable with Docker',
+        ],
+        links: {
+            demo: 'https://puntoenv.com?utm_source=cv&utm_medium=portfolio&utm_campaign=projects',
+        },
+    },
+    {
         name: 'Kreate',
         description:
             'A platform that helps junior developers gain real-world experience by completing structured software projects.',
@@ -60,22 +76,6 @@ export const projects: Project[] = [
         links: {
             demo: 'https://run.caye.tv',
             github: 'https://github.com/iamcaye/run',
-        },
-    },
-    {
-        name: 'puntoenv',
-        description:
-            'A CLI-first workspace for managing application secrets and environments, injecting them at run time instead of writing .env files.',
-        image: '/puntoenv-hero.png',
-        tags: ['Rust', 'Go', 'TypeScript', 'TanStack Start', 'PostgreSQL', 'AWS KMS'],
-        highlights: [
-            'Rust CLI with device-flow login and run-time secret injection',
-            'Workspaces, projects and environment-scoped secrets',
-            'Server-side envelope encryption with audited reveals',
-            'Self-hostable with Docker',
-        ],
-        links: {
-            demo: 'https://puntoenv.com?utm_source=cv&utm_medium=portfolio&utm_campaign=projects',
         },
     },
 ]
