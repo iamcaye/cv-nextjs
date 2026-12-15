@@ -5,7 +5,7 @@ const facts = [
   { label: 'Location', value: 'Málaga, Spain' },
   { label: 'Focus', value: 'Backend · APIs · Infrastructure' },
   { label: 'Experience', value: '4+ years in production' },
-  { label: 'Currently building', value: 'Kreate · Nottes' },
+  { label: 'Currently building', value: 'puntoenv · Kreate · Run' },
 ]
 
 export default function About() {

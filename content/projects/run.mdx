@@ -1,0 +1,81 @@
+Most training plans are static. You download a PDF or follow a template, and then life happens: a week of illness, a work trip, a long run that went badly. The plan doesn't notice, so you either follow it blindly or stop following it. Run builds a plan towards your race and keeps adjusting it to the training you actually did, with workouts synced automatically from an Apple Watch or Garmin.
+
+## What it does
+
+- **Goals.** 5K, 10K, half marathon, marathon or a custom distance, aimed at finishing or at a target time. A runner can have several goals; one is active and drives the plan.
+- **An adaptive plan.** It respects your running days, your long-run day and your weekly limit, with paces derived from your target time or, without one, from perceived effort.
+- **Automatic sync.** Workouts arrive from the Apple Watch (through the iOS app Health Auto Export) and from Garmin Connect, with routes, heart rate and splits, and are matched to the day's planned session.
+- **A dashboard.** Race countdown, current phase, planned versus run volume, training load with a risk band, a race prediction against your target and long-run progression.
+- **A weekly check-in.** After each week, Run proposes changes with a plain-English reason, and you accept or decline them.
+- **Custom plans.** Runners can build their own plans, share them, and followers get the author's later updates.
+
+It's a mobile-first PWA built with Next.js, TypeScript, PostgreSQL and Drizzle, deployed on Vercel.
+
+## Decision 1: the plan generator is deterministic, not AI
+
+The core of Run is `generatePlan()`: a pipeline of small, pure functions with no AI and no randomness.
+
+1. **Week grid.** Weeks from today to race day, aligned to the runner's week start, with race week last. If there isn't enough time for the distance (6 weeks for a 5K, up to 14 for a marathon), it builds a compressed plan and says so.
+2. **Phases.** A fixed taper by distance, and the remaining weeks split across base, build and race-specific blocks.
+3. **Volume curve.** A peak weekly distance from a table of distance and level, clamped to what's reachable from the runner's current volume with at most 10% weekly increases, and three weeks up followed by an easier week.
+4. **Sessions and days.** The long run goes on the chosen day. Hard sessions go as far from it as possible, never the day before or after, and never two hard days in a row.
+5. **Paces.** Race pace from the target time, and equivalent paces for other distances from Riegel's formula.
+
+Making it deterministic was a deliberate choice. The same inputs always give the same plan, so every rule can be tested, every number can be explained to the runner, and a regenerated plan never changes for no reason. When the runner edits a session, or a session is in the past or already has a run linked to it, regeneration leaves it alone.
+
+<Callout type="insight" title="Testing rules, not examples">
+The generator is tested with **property-based tests** (fast-check): instead of checking a few hand-picked plans, the tests generate thousands of random goals and availabilities and assert the rules that must always hold. No week grows more than 10%. The long run never exceeds its cap. There are never two hard days in a row, and no hard day next to the long run. Sessions only fall on the runner's days, and the race is on race day. When a property fails, fast-check shrinks the input to the smallest goal that breaks it.
+</Callout>
+
+## Decision 2: adaptation proposes, the runner decides
+
+Every week, `adaptPlan()` looks at what was planned and what was run, and applies a few rules to future sessions:
+
+- More than 7 days without running: step back on the volume curve and rebuild from there.
+- A **training load spike** (acute:chronic workload ratio above 1.5): reduce next week's volume and drop one hard session.
+- Below 70% of the planned distance two weeks in a row: repeat the current load instead of progressing.
+- Hard sessions consistently faster than the target: suggest reviewing the goal, without changing anything automatically.
+
+The rules have an explicit order, and at most one volume rule applies per week. Changes are never applied silently: each one is shown as a proposal with a reason like "lighter week after a load spike", and the runner accepts or declines it. When a proposal is accepted, every change is compared with the session as it is now. If the runner edited that session in the meantime, the change is skipped and reported instead of overwriting their edit.
+
+A small infrastructure constraint shaped this too. On Vercel's Hobby plan, scheduled jobs run at most daily, so the adaptation job runs once a day and the dashboard runs it on demand if a week has closed and the job hasn't caught up. The query that finds which runners are due is timezone-aware, so moving to hourly runs is a one-line config change.
+
+## Decision 3: imports that can't lose or duplicate a run
+
+Workout data comes from outside, in formats I don't control, and it gets re-sent. The import pipeline is designed around that:
+
+- **The raw payload is stored before it's parsed.** If the mapping has a bug, nothing is lost: the import is marked as failed with its error and can be reprocessed later with a script.
+- **Imports are idempotent.** Health Auto Export re-sends overlapping date ranges, so runs are upserted by their external ID and a re-send never creates duplicates.
+- **The same run from two sources is merged.** A run recorded by a Garmin watch and also exported through Apple Health is detected by start time and distance within a tolerance, and the preferred source wins.
+- **Mapping is isolated and tested with real fixtures.** One early bug: runs from iPhones set to Spanish weren't recognised, because the workout names were localised. Fixtures caught that kind of drift from then on.
+- **Credentials are protected.** Personal import tokens are shown once and stored as a hash, and the import endpoint is rate-limited per token. Garmin OAuth tokens are encrypted before they reach the database and kept alive by a daily refresh job.
+
+Garmin plugs into a provider registry, so adding another source later doesn't touch the import pipeline.
+
+## Decision 4: tenant isolation enforced by the linter
+
+Run is multi-user, and every table that holds a runner's data has a `userId`. All access goes through a data layer created with `forUser(userId)`, and an **ESLint rule forbids importing the raw database client anywhere else**. Forgetting the user filter becomes a lint error, not a code review comment.
+
+Rows that belong to someone else read as "not found", so pages return a 404 rather than a 403 and don't reveal that the row exists. Writes that reference another row, like linking a run to a planned session, check ownership first. A dedicated test suite tries to read and change other users' data and expects every attempt to fail.
+
+## Testing
+
+More than 600 tests across three layers:
+
+- **Unit and property-based tests** (Vitest and fast-check) for the domain logic: planning, adaptation, training metrics, splits, units and time zones.
+- **Integration tests** against a real PostgreSQL database for the data layer and tenancy rules.
+- **End-to-end tests** (Playwright) for the critical journeys: onboarding, the full training flow, custom plans, sharing and the desktop layout.
+
+## Product details
+
+Some of the work that doesn't show up in an architecture diagram but makes it feel like a real app:
+
+- Installable as a PWA, with a quick log from the home screen to rate your last run.
+- Directional page transitions between tabs, and touch feedback on taps.
+- Share cards for runs, with personal records and streak milestones.
+- An in-app "what's new" drawer, with the last-seen state synced across devices.
+- A privacy page that names every provider that touches user data, including where the database is hosted.
+
+## What's next
+
+The next improvements are about personalisation: a time cap on long runs for runners without known paces, letting the target time change volume and not only paces, and a cautious, balanced or ambitious plan profile. I want real usage data before choosing the order.

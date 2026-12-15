@@ -39,26 +39,34 @@ export default function Experience() {
                 <p className="text-sm text-[#737373] leading-relaxed mb-5">
                   {entry.description}
                 </p>
-                <ul className="flex flex-col gap-2.5 mb-5">
-                  {entry.bullets.map((bullet) => (
-                    <li
-                      key={bullet}
-                      className="flex gap-3 text-sm text-[#555] dark:text-[#a3a3a3] leading-relaxed"
+                <div className="flex flex-col gap-8 mb-8">
+                  {entry.projects.map((project) => (
+                    <div
+                      key={project.name}
+                      className="border-l border-[#e8e6e0] dark:border-[#222] pl-5"
                     >
-                      <span className="text-[#f97316] mt-px shrink-0 text-xs">→</span>
-                      {bullet}
-                    </li>
+                      <h4 className="text-sm font-semibold text-[#111] dark:text-[#fafafa]">
+                        {project.name}
+                      </h4>
+                      <p className="text-xs text-[#999] dark:text-[#666] mt-0.5 mb-3">
+                        {project.context}
+                      </p>
+                      <ul className="flex flex-col gap-2">
+                        {project.bullets.map((bullet) => (
+                          <li
+                            key={bullet}
+                            className="flex gap-3 text-sm text-[#555] dark:text-[#a3a3a3] leading-relaxed"
+                          >
+                            <span aria-hidden className="text-[#f97316] mt-px shrink-0 text-xs">
+                              →
+                            </span>
+                            {bullet}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   ))}
-                </ul>
-
-                {/* Metrics placeholder — remove when real data available */}
-                {/*
-                <div className="border border-dashed border-[#d4d0c8] dark:border-[#2a2a2a] rounded-md px-4 py-3 mb-5">
-                  <p className="text-xs text-[#bbb] dark:text-[#444] italic">
-                    Space reserved for metrics (e.g. &ldquo;Reduced report generation time by X%&rdquo;)
-                  </p>
                 </div>
-                */}
 
                 <div className="flex flex-wrap gap-1.5 pt-4 border-t border-[#e8e6e0] dark:border-[#1a1a1a]">
                   {entry.tags.map((tag) => (

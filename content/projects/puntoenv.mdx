@@ -1,0 +1,104 @@
+Most teams still move secrets around as `.env` files. They get pasted into chat, copied between laptops, left behind in old checkouts and, sooner or later, committed by accident. puntoenv replaces the file with a command:
+
+```bash
+pe login
+pe project use acme/billing-service
+pe run -e production -- npm start
+```
+
+`run` fetches every secret of the environment in one audited request and starts the command with them as environment variables. Nothing is written to disk, nothing ends up in shell history, and the CLI's own credentials are never passed down to the process.
+
+## What it is
+
+puntoenv is a secrets and environments workspace: **workspaces** contain **projects**, projects contain **environments** (development, staging, production) and environments contain **secrets**. A web dashboard handles management and collaboration: members, invitations by email or share link, and an audit trail of changes and reveals. The CLI covers the daily developer loop. Both the dashboard and the landing page are available in English and Spanish.
+
+It's one monorepo with three codebases and more than 450 automated tests.
+
+## Three languages, each with one job
+
+| Part | Stack | Why |
+| --- | --- | --- |
+| API | Go, chi, sqlc, pgx, PostgreSQL | The only component that ever sees plaintext. SQL is written by hand and sqlc generates type-safe Go from it, so queries stay reviewable. |
+| CLI | Rust | One static binary, the token in the OS keychain, secrets wiped from memory with `zeroize`, and full control over processes and signals. |
+| Dashboard | TanStack Start, TypeScript, shadcn/ui | The browser calls the Go API directly for secret values, so the dashboard's own server never handles plaintext. |
+
+Three languages is a real cost for a single developer, so I made each boundary pay for itself. Generated code is committed and CI fails if it drifts from its source: sqlc output from the SQL, Go server stubs and TypeScript types from the OpenAPI file. Every architecture decision with lasting consequences has an ADR, six so far, and each one records what it rejected and why.
+
+## Decision 1: envelope encryption with three tiers of keys
+
+Secrets are encrypted by the API before they reach PostgreSQL, using a three-level key hierarchy:
+
+```text
+Root key        held by a KeyWrapper (local file in dev, AWS KMS in production)
+  │ wraps
+Workspace key   32 random bytes, one active per workspace, stored wrapped
+  │ wraps
+DEK             32 random bytes, fresh for every write, stored next to the value
+  │ encrypts
+Value           AES-256-GCM ciphertext
+```
+
+The hierarchy exists because of three requirements:
+
+- **Workspaces are isolated by cryptography, not only by queries.** A value only decrypts with its own workspace key and its own context, so a bug in a query can't hand one tenant's secrets to another.
+- **KMS calls don't grow with the number of secrets.** An environment can hold hundreds of values. `run` unwraps the workspace key once and decrypts everything locally, instead of one KMS round trip per secret.
+- **Keys can rotate without re-encrypting every value.** Rotating the root key only rewraps workspace keys.
+
+The root key sits behind a small `KeyWrapper` interface, which let me build and test everything against a local key file before choosing a KMS. In the API, plaintext lives in a `sensitive.Value` type that refuses to be printed or serialized and can be wiped after use. A secret can't end up in a log line by accident.
+
+<Callout type="warning" title="What puntoenv is not">
+puntoenv is **not** zero-knowledge or end-to-end encrypted: the running API process decrypts values to serve them. The design docs say so plainly, and the product never claims otherwise. Being honest about the trust model matters more in a security product than a stronger-sounding headline.
+</Callout>
+
+## Decision 2: tenant isolation that is tested, not promised
+
+A workspace is the security boundary, and isolation is enforced in four layers. Each one has tests that block a merge:
+
+| Layer | Rule | Guarded by |
+| --- | --- | --- |
+| Schema | Every tenant table has `workspace_id`, and foreign keys between tenant tables include it, so a row can't point into another workspace. | A test that reads every migration |
+| Queries | Every query on a tenant table filters by `@workspace_id`. | A test that reads every SQL query |
+| Services | IDs from another workspace return "not found", indistinguishable from "doesn't exist". | Cross-workspace tests per service |
+| Crypto | Values only decrypt with their own workspace key and context. | `TestCrossWorkspaceAccessFails` |
+
+The first two guards are my favourite part of the codebase. They don't test a feature: they parse the migrations and SQL files and fail if someone adds a table or a query that forgets the workspace. New code is protected without anyone having to remember the rule.
+
+## Decision 3: authentication that assumes credentials get stolen
+
+The CLI signs in with the **OAuth 2.0 Device Authorization Grant** (RFC 8628). You run `pe login`, confirm a code in the browser, and the token goes straight into the macOS Keychain, Windows Credential Manager or the Linux Secret Service, never into a file.
+
+A few rules shaped the rest of the auth design:
+
+- **puntoenv always issues its own sessions and tokens.** GitHub's access token is used for two calls to learn who the user is, then dropped. It's never stored.
+- **No automatic account linking by email.** Matching accounts on email would let anyone who controls that address at *some* provider take over the account.
+- **Email and password sign-up is email-first.** The password is only chosen after opening the emailed link, so nobody can create an account for an address they don't own and wait for its owner to sign in.
+- **No request reveals whether an email has an account.** A wrong password and an unknown email return the same error, and an unknown email still runs one argon2id hash so the timing matches.
+- **A password reset signs you out everywhere.** It revokes every session and CLI token in the same transaction. If the revocation fails, the password doesn't change.
+- Everything that could be replayed (OAuth state, device codes, emailed tokens) is single-use and stored only as a hash.
+
+## Decision 4: the API contract comes first
+
+The API is described in a hand-written **OpenAPI 3.1** file, and a change to the API starts as a change to that file. The Go server and the TypeScript client are generated from it. The Rust CLI uses hand-written structs, because the Rust generators don't fully support 3.1 and the CLI only calls a handful of endpoints. To keep them honest, a test loads the examples from the spec and checks that the CLI can parse them.
+
+Errors follow RFC 9457 (problem details). Writes use optimistic concurrency: every secret has a revision, and replacing a value requires `If-Match` with the revision you read. If someone changed it in between, you get a `412`, not a silent overwrite. `pe secrets set` relies on this to never clobber a teammate's change.
+
+## The details of `run`
+
+`run` has to be invisible inside scripts, process managers and CI, so it behaves like the command it wraps:
+
+- It exits with the command's exit code, and with 128 plus the signal number if the command was killed, as shells report it.
+- SIGTERM, SIGINT, SIGHUP and SIGQUIT sent to `puntoenv` are forwarded to the child, which is how `docker stop` and process managers reach it. Signals from the terminal already reach the child directly, so they aren't sent twice.
+- Values are never command-line arguments, because arguments end up in shell history and in `ps`. `secrets set` reads from stdin or a hidden prompt.
+
+The docs also say what `run` does *not* protect against. Environment variables can be read by other processes of the same user, and the program itself may log them. A security tool should state its limits as clearly as its guarantees.
+
+## How the work is run
+
+- **Threat model.** Assets, trust boundaries and threats, each mitigation marked as in place, planned or accepted risk. It was reviewed before the beta and is updated with features, most recently for workspace invitations.
+- **CI.** Go tests with the race detector, a check that every migration applies, rolls back and re-applies, golangci-lint, `cargo clippy` with warnings as errors, type checks, and "generated code is up to date" checks for sqlc, OpenAPI and the router.
+- **Security automation.** A weekly dependency audit across Go (govulncheck), npm (pnpm audit) and Rust crates (RustSec), and gitleaks over the full git history on every pull request. GitHub Actions are pinned to commit SHAs.
+- **Process.** Work is planned in GitHub milestones and lands through pull requests.
+
+## What's next
+
+The core loop works end to end: sign up, create a workspace, invite your team, store secrets and run your app with them. The next items on the roadmap are machine identities and service tokens for CI/CD, and secret version history with rollbacks. Neither is built yet.

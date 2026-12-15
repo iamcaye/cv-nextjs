@@ -12,10 +12,10 @@ export default function Projects() {
       <MotionSection>
         <SectionHeader label="01 · Selected Projects" title="Things I've built" />
       </MotionSection>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="flex flex-col gap-20 md:gap-24">
         {projects.map((project, i) => (
-          <MotionSection key={project.name} delay={i * 0.1}>
-            <ProjectCard project={project} />
+          <MotionSection key={project.name}>
+            <ProjectCard project={project} reverse={i % 2 === 1} />
           </MotionSection>
         ))}
       </div>

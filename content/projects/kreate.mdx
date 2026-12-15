@@ -1,0 +1,76 @@
+Early-stage developers have a proof problem. Students, career changers and juniors finish tutorials, but tutorials don't look like a job, and a portfolio of to-do apps doesn't convince anyone. Kreate gives them guided projects that simulate real work: a product brief, phases, tasks that unlock as their prerequisites are done, acceptance criteria and resources. They build it, publish what they made, get feedback from the community, and end up with a portfolio that shows experience, not just theory.
+
+Kreate is live at kreate.es, in Spanish, with real published projects and real member submissions.
+
+## What it does
+
+- **A project catalog** filtered by difficulty (basic, intermediate, advanced) and area (frontend, backend, AI, DevOps, mobile, full stack).
+- **A project workspace** for each member, with phases and a task board where tasks move through statuses and unlock when their prerequisites are finished.
+- **Submissions** with screenshots, demos and comments, plus featured submissions and public profiles.
+- **Participation** on each project: how many people started it, how many finished, and who, for members who chose to show it.
+- **An admin area** where projects are authored, reviewed and published.
+- **A short onboarding** that asks only for what the product uses (name, username, focus and experience), then recommends and starts a first project.
+
+It's built with Next.js, TypeScript, tRPC, PostgreSQL with Drizzle, Redis and Clerk, and deployed on Vercel.
+
+## Decision 1: moving off Convex when its main feature went unused
+
+Kreate started on Convex, a hosted backend that bundles the database, server functions and real-time sync. It was a fast way to start. After a few months, the trade-off was clear: real-time sync is Convex's main differentiator, and Kreate wasn't using it. The app was paying in lock-in and an unconventional data model for a feature it didn't need.
+
+So I migrated it to a conventional stack:
+
+| Concern | Before | After |
+| --- | --- | --- |
+| Database | Convex | PostgreSQL (Docker locally) |
+| Data access | Convex client | Drizzle ORM |
+| Reads | Convex queries | tRPC with React Query |
+| Writes | Convex mutations | Next.js Server Actions |
+| Auth | Clerk through Convex | Clerk on the server |
+
+I wrote a design spec and an implementation plan first, then did the switch in one go rather than running both systems side by side. The data model was small enough that a dual-write period would have cost more than it saved. The move also changed some details for the better: UUIDs instead of opaque IDs, real timestamp columns, foreign keys and nullable `archivedAt` columns instead of optional fields.
+
+<Callout type="insight" title="The lesson">
+Choose a tool for the feature you will actually use. Convex was a reasonable start, but measuring what the app really needed (queries and mutations, not live updates) made the cheaper, more portable option obvious.
+</Callout>
+
+## Decision 2: the curriculum is a graph, so validate it like one
+
+A Kreate project is a set of phases and tasks, and tasks can depend on other tasks. A member can only start a task when its prerequisites are done. That makes every project a dependency graph, and a broken graph is a broken course: a task that can never unlock, or two tasks waiting on each other.
+
+The schema enforces what it can. Each dependency is unique, has its own indexes, and a check constraint stops a task from depending on itself. A **deterministic graph validator** checks the rest before anything is published. It reports duplicate keys and orders, dependencies on missing, archived or other projects' tasks, references to later tasks, and **cycles**, found with a three-colour depth-first search over the task graph. Every issue has a typed code, so the admin UI and the import scripts can show exactly what's wrong.
+
+## Decision 3: AI writes the drafts, rules and humans approve them
+
+Writing a good project is slow: a product brief, five or six phases, dozens of tasks with observable acceptance criteria, at the right difficulty. I use AI agents to draft them, but the interesting work was making the output trustworthy.
+
+The first version was a terminal generator with adapters for Claude and Codex, Zod schemas for the output, automatic review, retries and resumable sessions. It produced valid JSON reliably. The problem was that valid JSON isn't the same as a good project.
+
+The current version is an **agent skill** built around a reviewable Markdown workspace:
+
+1. The agent writes a **product brief** first: user, problem, main flow, minimum useful version and what's out of scope. A validator checks it before any curriculum is written.
+2. It writes phases and tasks as Markdown files with stable keys.
+3. Deterministic scripts **validate** the workspace and **compile** it to JSON, including the graph checks above.
+4. The agent reviews the result against a **knowledge base**: what a Kreate project is, a guide per difficulty level, curriculum concepts and a quality rubric. It records which documents it read and what it changed.
+5. **Nothing is imported automatically.** Importing into the database requires a separate human decision.
+
+To check that the skill actually improves the output, I built **evals**: five fixed project requests, run once without the skill to get a baseline and again with it, plus repair fixtures with semantic defects that pass the structural validators on purpose. The rule I followed: the agent decides and edits, the scripts verify the contract, and a person approves what gets published.
+
+## Decision 4: protect the API without slowing anyone down
+
+Every tRPC procedure goes through a **rate-limiting middleware** backed by Redis: a fixed window of 60 requests per minute, keyed by the Clerk user ID when signed in and by IP otherwise. The algorithm depends on a tiny store interface, not on Redis directly, so it's unit-tested with a fake store and the Redis adapter stays a few lines long. Going over the limit returns a standard `TOO_MANY_REQUESTS` error that the client handles like any other.
+
+Submission screenshots go straight from the browser to S3 with **presigned URLs**, so large files never pass through the application server. Rich-text content is sanitised before it's rendered.
+
+## Showing people, with their consent
+
+Participation counts make the catalog feel alive, but they show people. Only members with a public profile appear, through a preference that's on by default and can be turned off. Counts come from a single source of truth, the table of members' projects, instead of duplicated counters that can drift.
+
+## Testing and process
+
+- More than 500 automated tests, covering the curriculum graph, the generator's validators and compiler, the rate limiter, submissions and the database schema.
+- Each significant change starts with a written design spec and an implementation plan: the Convex migration, rate limiting, the generator's import flow and participation analytics all have one.
+- A documented product brief (who it's for, what success looks like, what not to claim) guides copy and features. One rule: no invented testimonials, user counts or success metrics.
+
+## What's next
+
+Pricing and paid plans are still undecided. Engagement data for creators, such as views and clicks on their projects, is the first candidate for a premium tier.
