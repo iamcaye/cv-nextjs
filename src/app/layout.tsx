@@ -29,9 +29,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <body className={inter.className}>
         <Providers>{children}</Providers>
+        {/* Umami, served through the /v rewrites in next.config.js. data-domains keeps dev out of the stats. */}
         <Script
-          src="https://umami.iamcaye.com/script.js"
+          src="/v/app.js"
           data-website-id="05fc82e0-3b27-4b80-a434-84abbd183131"
+          data-host-url="/v"
+          data-domains="iamcaye.com"
+          strategy="afterInteractive"
         />
       </body>
     </html>

@@ -1,5 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Umami analytics, proxied first-party so blockers keyed on the umami host or
+  // `script.js` let it through. The tracker posts to `<host-url>/api/send`, so
+  // both paths are rewritten. Keep the `/v` prefix in sync with app/layout.tsx.
+  async rewrites() {
+    return [
+      { source: '/v/app.js', destination: 'https://umami.iamcaye.com/script.js' },
+      { source: '/v/api/send', destination: 'https://umami.iamcaye.com/api/send' },
+    ]
+  },
   async redirects() {
     // How It Works chapters 003-007 were first published with Spanish slugs.
     const renamedChapters = {
