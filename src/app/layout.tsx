@@ -34,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           src="/v/app.js"
           data-website-id="05fc82e0-3b27-4b80-a434-84abbd183131"
           data-host-url="/v"
-          data-domains="iamcaye.com"
+          data-domains="iamcaye.com,caye.sh,caye.tv"
           strategy="afterInteractive"
         />
       </body>

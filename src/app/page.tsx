@@ -5,7 +5,13 @@ import Experience from '@/components/Experience'
 import Skills from '@/components/Skills'
 import About from '@/components/About'
 import Contact from '@/components/Contact'
+import type { Metadata } from 'next'
 import Footer from '@/components/Footer'
+
+// The site is also served on caye.sh and caye.tv; point search engines at iamcaye.com.
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+}
 
 export default function Home() {
   return (
