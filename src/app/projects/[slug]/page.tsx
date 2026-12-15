@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
+import ReadTracker from '@/components/ReadTracker'
 import { notFound } from 'next/navigation'
 import { mdxComponents } from '@/components/how-it-works/mdx-components'
 import { readingMinutes } from '@/lib/how-it-works/content'
@@ -79,6 +80,9 @@ export default async function CaseStudyPage({ params }: Props) {
           {project.links.demo && (
             <a
               href={project.links.demo}
+              data-umami-event="project-demo"
+              data-umami-event-project={project.slug}
+              data-umami-event-location="case-study"
               target="_blank"
               rel="noopener noreferrer"
               className="text-[#f97316] hover:underline"
@@ -87,7 +91,12 @@ export default async function CaseStudyPage({ params }: Props) {
             </a>
           )}
           {project.links.github && (
-            <a href={project.links.github} className="hover:text-[#111] dark:hover:text-[#fafafa]">
+            <a
+              href={project.links.github}
+              data-umami-event="project-github"
+              data-umami-event-project={project.slug}
+              data-umami-event-location="case-study"
+              className="hover:text-[#111] dark:hover:text-[#fafafa]">
               GitHub ↗
             </a>
           )}
@@ -137,6 +146,7 @@ export default async function CaseStudyPage({ params }: Props) {
 
       <div className="mt-14 md:mt-16">
         <div className="hiw-prose mx-auto">{content}</div>
+        <ReadTracker event="case-study-read" data={{ project: project.slug }} />
       </div>
 
       {others.length > 0 && (
@@ -148,6 +158,9 @@ export default async function CaseStudyPage({ params }: Props) {
             <Link
               key={other.slug}
               href={`/projects/${other.slug}`}
+              data-umami-event="case-study-open"
+              data-umami-event-project={other.slug}
+              data-umami-event-from="case-study-next"
               className={`group py-8 ${
                 i % 2 === 1
                   ? 'sm:pl-8 sm:text-right sm:border-l border-[#e8e6e0] dark:border-[#222]'

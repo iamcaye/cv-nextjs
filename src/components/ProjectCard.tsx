@@ -13,6 +13,9 @@ export default function ProjectCard({ project, reverse = false }: Props) {
       <Link
         href={`/projects/${project.slug}`}
         aria-label={`${project.name} case study`}
+        data-umami-event="case-study-open"
+        data-umami-event-project={project.slug}
+        data-umami-event-from="card-image"
         tabIndex={-1}
         className={`group relative block aspect-[16/9] bg-[#f0efeb] dark:bg-[#1c1c1c] border border-[#e8e6e0] dark:border-[#222] rounded-lg overflow-hidden hover:border-[#f97316] dark:hover:border-[#f97316] transition-colors ${
           reverse ? 'md:order-last' : ''
@@ -82,6 +85,9 @@ export default function ProjectCard({ project, reverse = false }: Props) {
         <div className="flex flex-wrap gap-x-5 gap-y-2 items-center">
           <Link
             href={`/projects/${project.slug}`}
+            data-umami-event="case-study-open"
+            data-umami-event-project={project.slug}
+            data-umami-event-from="card-link"
             className="text-xs font-semibold text-[#111] dark:text-[#fafafa] hover:text-[#f97316] dark:hover:text-[#f97316] transition-colors"
           >
             Read the case study →
@@ -89,6 +95,9 @@ export default function ProjectCard({ project, reverse = false }: Props) {
           {project.links.demo && (
             <a
               href={project.links.demo}
+              data-umami-event="project-demo"
+              data-umami-event-project={project.slug}
+              data-umami-event-location="card"
               target="_blank"
               rel="noopener noreferrer"
               className="text-xs text-[#f97316] hover:underline"
@@ -99,6 +108,9 @@ export default function ProjectCard({ project, reverse = false }: Props) {
           {project.links.github && (
             <a
               href={project.links.github}
+              data-umami-event="project-github"
+              data-umami-event-project={project.slug}
+              data-umami-event-location="card"
               className="text-xs text-[#999] dark:text-[#555] hover:text-[#111] dark:hover:text-[#a3a3a3] transition-colors"
             >
               GitHub

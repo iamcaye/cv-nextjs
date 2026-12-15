@@ -23,6 +23,8 @@ export default function Experience() {
                 </p>
                 <a
                   href={entry.companyUrl}
+                  data-umami-event="company-link"
+                  data-umami-event-company={entry.company}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-sm text-[#555] dark:text-[#555] border-b border-[#d4d0c8] dark:border-[#333] pb-px hover:text-[#111] dark:hover:text-[#a3a3a3] transition-colors"

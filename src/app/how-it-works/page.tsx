@@ -46,6 +46,8 @@ export default function HowItWorksIndex() {
           {' · '}
           <a
             href={`${HOW_IT_WORKS.path}/feed.xml`}
+            data-umami-event="rss-click"
+            data-umami-event-location="index"
             className="underline decoration-[#d0cec8] dark:decoration-[#333] underline-offset-4 hover:text-[#f97316] hover:decoration-[#f97316] transition-colors"
           >
             RSS

@@ -59,12 +59,17 @@ export default function Contact() {
           <div className="flex flex-wrap gap-3">
             <a
               href="mailto:cayetano.biehler@gmail.com"
+              data-umami-event="contact-click"
+              data-umami-event-channel="email"
+              data-umami-event-location="contact-cta"
               className="bg-[#f97316] text-[#111] font-semibold text-sm px-6 py-3 rounded hover:bg-[#ea6c0a] transition-colors"
             >
               Send me an email
             </a>
             <a
               href="/cv.pdf"
+              data-umami-event="cv-download"
+              data-umami-event-location="contact"
               className="border border-[#d4d0c8] dark:border-[#2a2a2a] text-[#111] dark:text-[#fafafa] font-medium text-sm px-6 py-3 rounded hover:border-[#999] dark:hover:border-[#555] transition-colors"
             >
               Download CV ↓
@@ -78,6 +83,9 @@ export default function Contact() {
               <a
                 key={link.label}
                 href={link.href}
+                data-umami-event="contact-click"
+                data-umami-event-channel={link.label.toLowerCase()}
+                data-umami-event-location="contact-list"
                 target={link.external ? '_blank' : undefined}
                 rel={link.external ? 'noopener noreferrer' : undefined}
                 className="flex items-center justify-between gap-4 px-5 py-4 bg-white dark:bg-[#161616] border border-[#e8e6e0] dark:border-[#222] rounded-lg hover:border-[#f97316] dark:hover:border-[#f97316] transition-colors"
@@ -91,6 +99,7 @@ export default function Contact() {
                 {link.label === 'Email' && (
                   <button
                     onClick={copyEmail}
+                    data-umami-event="email-copy"
                     title={copied ? 'Copied!' : 'Copy email'}
                     className="flex-shrink-0 p-1.5 rounded text-[#999] hover:text-[#f97316] hover:bg-[#f97316]/10 transition-colors"
                   >

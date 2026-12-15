@@ -49,6 +49,8 @@ export default function Navbar() {
             <a
               key={href}
               href={href}
+              data-umami-event="nav-click"
+              data-umami-event-section={label.toLowerCase()}
               className="text-sm text-[#737373] hover:text-[#111] dark:hover:text-[#fafafa] transition-colors"
             >
               {label}
@@ -56,6 +58,8 @@ export default function Navbar() {
           ))}
           {mounted && (
             <button
+              data-umami-event="theme-toggle"
+              data-umami-event-theme={resolvedTheme === 'dark' ? 'light' : 'dark'}
               onClick={() => { setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'); triggerExpand() }}
               className={`flex items-center gap-1 leading-none transition-all duration-300 rounded-full text-[#737373] hover:text-[#111] dark:hover:text-[#fafafa] ${
                 expanded
@@ -75,6 +79,8 @@ export default function Navbar() {
           )}
           <a
             href="/cv.pdf"
+            data-umami-event="cv-download"
+            data-umami-event-location="navbar"
             className="bg-[#f97316] text-[#111] font-semibold text-sm px-4 py-1.5 rounded hover:bg-[#ea6c0a] transition-colors"
           >
             Download CV ↓
@@ -85,6 +91,8 @@ export default function Navbar() {
         <div className="flex md:hidden items-center gap-3">
           {mounted && (
             <button
+              data-umami-event="theme-toggle"
+              data-umami-event-theme={resolvedTheme === 'dark' ? 'light' : 'dark'}
               onClick={() => { setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'); triggerExpand() }}
               className={`flex items-center gap-1 leading-none transition-all duration-300 rounded-full text-[#737373] ${
                 expanded
@@ -124,6 +132,8 @@ export default function Navbar() {
             <a
               key={href}
               href={href}
+              data-umami-event="nav-click"
+              data-umami-event-section={label.toLowerCase()}
               onClick={() => setMenuOpen(false)}
               className="text-sm text-[#737373] hover:text-[#111] dark:hover:text-[#fafafa] transition-all duration-200"
               style={{
@@ -137,6 +147,8 @@ export default function Navbar() {
           ))}
           <a
             href="/cv.pdf"
+            data-umami-event="cv-download"
+            data-umami-event-location="navbar-mobile"
             className="bg-[#f97316] text-[#111] font-semibold text-sm px-4 py-2.5 rounded text-center mt-1 transition-all duration-200"
             style={{
               transitionDelay: menuOpen ? `${navLinks.length * 40}ms` : '0ms',

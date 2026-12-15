@@ -205,6 +205,8 @@ export default function ReadAloud({ target, intro = [] }: Props) {
         <button
           type="button"
           onClick={play}
+          data-umami-event="read-aloud"
+          data-umami-event-action={status === 'paused' ? 'resume' : 'play'}
           className={btn}
           aria-label={status === 'paused' ? 'Resume reading' : 'Listen to this chapter'}
         >

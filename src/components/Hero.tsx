@@ -62,12 +62,16 @@ export default function Hero() {
       <motion.div {...fadeUp(0.5)} className="flex flex-wrap gap-3">
         <a
           href="#projects"
+          data-umami-event="hero-cta"
+          data-umami-event-target="projects"
           className="bg-[#f97316] text-[#111] font-semibold text-sm px-6 py-3 rounded hover:bg-[#ea6c0a] transition-colors"
         >
           View my work →
         </a>
         <a
           href="/cv.pdf"
+          data-umami-event="cv-download"
+          data-umami-event-location="hero"
           target="_blank"
           rel="noopener noreferrer"
           className="border border-[#d4d0c8] dark:border-[#2a2a2a] text-[#111] dark:text-[#fafafa] font-medium text-sm px-6 py-3 rounded hover:border-[#999] dark:hover:border-[#555] transition-colors"
@@ -76,6 +80,8 @@ export default function Hero() {
         </a>
         <a
           href="#contact"
+          data-umami-event="hero-cta"
+          data-umami-event-target="contact"
           className="text-[#737373] font-normal text-sm px-6 py-3 hover:text-[#111] dark:hover:text-[#fafafa] transition-colors"
         >
           Contact me

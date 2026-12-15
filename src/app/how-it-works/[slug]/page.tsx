@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { formatDate } from '@/components/how-it-works/format'
 import { mdxComponents } from '@/components/how-it-works/mdx-components'
 import ReadAloud from '@/components/how-it-works/ReadAloud'
+import ReadTracker from '@/components/ReadTracker'
 import {
   getChapter,
   getNeighbors,
@@ -132,6 +133,7 @@ export default async function ChapterPage({ params }: Props) {
 
       <div className="border-t border-[#111] dark:border-[#fafafa] pt-12 md:pt-16">
         <div id="chapter-body" className="hiw-prose mx-auto">{content}</div>
+        <ReadTracker event="chapter-read" data={{ chapter: chapter.slug }} />
 
         <ul aria-label="Tags" className="hiw-measure mx-auto mt-14 flex flex-wrap gap-1.5">
           {chapter.tags.map((tag) => (
@@ -168,6 +170,8 @@ export default async function ChapterPage({ params }: Props) {
               Proposed topic for chapter {formatChapterNumber(chapter.chapter + 1)}. Not published yet,{' '}
               <a
                 href={`${HOW_IT_WORKS.path}/feed.xml`}
+                data-umami-event="rss-click"
+                data-umami-event-location="chapter"
                 className="underline decoration-[#d0cec8] dark:decoration-[#333] underline-offset-4 hover:text-[#f97316]"
               >
                 follow the RSS feed
